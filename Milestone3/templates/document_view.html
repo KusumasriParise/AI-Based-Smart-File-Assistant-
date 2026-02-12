@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Document - {{ document.original_filename }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/document_view.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-left">
+                <div class="logo-small">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <h1>AI Smart File Assistant</h1>
+            </div>
+            <div class="header-right">
+                <nav class="header-nav">
+                    <a href="{{ url_for('dashboard') }}" class="nav-link">
+                        <i class="fas fa-home"></i>
+                        Dashboard
+                    </a>
+                    <a href="{{ url_for('ai_chat') }}" class="nav-link">
+                        <i class="fas fa-comments"></i>
+                        AI Chat
+                    </a>
+                </nav>
+                <div class="user-info">
+                    <a href="{{ url_for('profile') }}" class="user-avatar-link">
+                        <div class="user-avatar">
+                            {% if user.profile_picture %}
+                                <img src="{{ url_for('static', filename='uploads/profiles/' + user.profile_picture) }}" alt="Profile">
+                            {% else %}
+                                <i class="fas fa-user"></i>
+                            {% endif %}
+                        </div>
+                    </a>
+                    <div class="user-details">
+                        <span class="user-name">{{ user.first_name }} {{ user.last_name }}</span>
+                        <span class="user-email">{{ user.email }}</span>
+                    </div>
+                </div>
+                <a href="{{ url_for('logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Logout
+                </a>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="dashboard-main">
+            <div class="document-view-container">
+                <div class="document-header">
+                    <div class="back-navigation">
+                        <a href="{{ url_for('upload_document') }}" class="back-btn">
+                            <i class="fas fa-arrow-left"></i>
+                            Back to Documents
+                        </a>
+                    </div>
+                    
+                    <div class="document-title">
+                        <div class="document-icon">
+                            {% if document.file_type == 'pdf' %}
+                                <i class="fas fa-file-pdf"></i>
+                            {% elif document.file_type in ['doc', 'docx'] %}
+                                <i class="fas fa-file-word"></i>
+                            {% elif document.file_type == 'html' %}
+                                <i class="fas fa-file-code"></i>
+                            {% else %}
+                                <i class="fas fa-file-alt"></i>
+                            {% endif %}
+                        </div>
+                        <div class="document-info">
+                            <h1>{{ document.original_filename }}</h1>
+                            <p>Document Details</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="document-content">
+                    <div class="document-details-card">
+                        <div class="card-header">
+                            <h3>
+                                <i class="fas fa-info-circle"></i>
+                                Document Information
+                            </h3>
+                        </div>
+                        
+                        <div class="document-details">
+                            <div class="detail-item">
+                                <label>File Name</label>
+                                <span>{{ document.original_filename }}</span>
+                            </div>
+                            
+                            <div class="detail-item">
+                                <label>File Type</label>
+                                <span class="file-type-badge">{{ document.file_type.upper() }}</span>
+                            </div>
+                            
+                            <div class="detail-item">
+                                <label>File Size</label>
+                                <span>{{ "%.2f"|format(document.file_size / 1024) }} KB</span>
+                            </div>
+                            
+                            <div class="detail-item">
+                                <label>Upload Date</label>
+                                <span>{{ document.upload_date }}</span>
+                            </div>
+                            
+                            <div class="detail-item">
+                                <label>Status</label>
+                                <span class="status-badge">
+                                    <i class="fas fa-check-circle"></i>
+                                    Processed
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="document-actions-card">
+                        <div class="card-header">
+                            <h3>
+                                <i class="fas fa-tools"></i>
+                                Available Actions
+                            </h3>
+                        </div>
+                        
+                        <div class="action-buttons">
+                            <a href="{{ url_for('download_document_route', document_id=document.id) }}" class="action-button download">
+                                <i class="fas fa-download"></i>
+                                <span>Download Document</span>
+                                <small>Download the original file</small>
+                            </a>
+                            
+                            <button class="action-button preview" onclick="showPreviewInfo()">
+                                <i class="fas fa-eye"></i>
+                                <span>Preview Not Available</span>
+                                <small>{{ document.file_type.upper() }} files cannot be previewed in browser</small>
+                            </button>
+                            
+                            <button class="action-button delete" onclick="confirmDelete()">
+                                <i class="fas fa-trash"></i>
+                                <span>Delete Document</span>
+                                <small>Permanently remove this document</small>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="document-preview-card">
+                        <div class="card-header">
+                            <h3>
+                                <i class="fas fa-file-alt"></i>
+                                Document Preview
+                            </h3>
+                        </div>
+                        
+                        <div class="preview-content">
+                            <div class="preview-placeholder">
+                                <i class="fas fa-file-{{ 'word' if document.file_type in ['doc', 'docx'] else 'alt' }}"></i>
+                                <h4>Preview Not Available</h4>
+                                <p>{{ document.file_type.upper() }} files cannot be displayed in the browser.</p>
+                                <p>Please download the file to view its contents.</p>
+                                
+                                <div class="preview-actions">
+                                    <a href="{{ url_for('download_document_route', document_id=document.id) }}" class="btn btn-primary">
+                                        <i class="fas fa-download"></i>
+                                        Download to View
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function showPreviewInfo() {
+            alert('This file type ({{ document.file_type.upper() }}) cannot be previewed in the browser.\n\nPlease download the file to view its contents.');
+        }
+
+        function confirmDelete() {
+            if (confirm('Are you sure you want to delete "{{ document.original_filename }}"?\n\nThis action cannot be undone.')) {
+                // Redirect to delete endpoint
+                fetch('/delete-document/{{ document.id }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Document deleted successfully!');
+                        window.location.href = '{{ url_for("upload_document") }}';
+                    } else {
+                        alert('Error deleting document: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Network error occurred while deleting document');
+                });
+            }
+        }
+    </script>
+</body>
+</html>

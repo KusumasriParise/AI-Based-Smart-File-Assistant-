@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - AI Smart File Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="auth-body">
+    <div class="auth-container signup-container">
+        
+        <!-- Signup Card -->
+        <div class="auth-card signup-card">
+            <div class="auth-header">
+                <div class="logo">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <h1>Create Account</h1>
+                <p>Join AI Smart File Assistant today</p>
+            </div>
+            
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-messages">
+                        {% for category, message in messages %}
+                            <div class="flash-message flash-{{ category }}">
+                                <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-triangle' if category == 'error' else 'info-circle' }}"></i>
+                                <span>{{ message }}</span>
+                                <button class="close-flash" onclick="this.parentElement.remove()">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+            
+            <form method="POST" enctype="multipart/form-data" class="auth-form signup-form" id="signupForm">
+                <!-- Name Fields -->
+                <div class="form-row">
+                    <div class="input-group">
+                        <div class="input-wrapper">
+                            <i class="fas fa-user input-icon"></i>
+                            <input type="text" name="first_name" placeholder="First Name" required>
+                            <div class="input-focus-line"></div>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <div class="input-wrapper">
+                            <i class="fas fa-user input-icon"></i>
+                            <input type="text" name="last_name" placeholder="Last Name" required>
+                            <div class="input-focus-line"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Email Field -->
+                <div class="input-group">
+                    <div class="input-wrapper">
+                        <i class="fas fa-envelope input-icon"></i>
+                        <input type="email" name="email" placeholder="Enter your email" required id="emailInput">
+                        <div class="email-status" id="emailStatus"></div>
+                        <div class="input-focus-line"></div>
+                    </div>
+                </div>
+                
+                <!-- Password Fields -->
+                <div class="input-group">
+                    <div class="input-wrapper">
+                        <i class="fas fa-lock input-icon"></i>
+                        <input type="password" name="password" placeholder="Create password" required id="passwordInput">
+                        <i class="fas fa-eye toggle-password" onclick="togglePassword('passwordInput')"></i>
+                        <div class="input-focus-line"></div>
+                    </div>
+                    <div class="password-strength" id="passwordStrength"></div>
+                </div>
+                
+                <div class="input-group">
+                    <div class="input-wrapper">
+                        <i class="fas fa-lock input-icon"></i>
+                        <input type="password" name="confirm_password" placeholder="Confirm password" required id="confirmPasswordInput">
+                        <i class="fas fa-eye toggle-password" onclick="togglePassword('confirmPasswordInput')"></i>
+                        <div class="input-focus-line"></div>
+                    </div>
+                    <div class="password-match" id="passwordMatch"></div>
+                </div>
+                
+                <!-- Profile Picture Upload -->
+                <div class="input-group">
+                    <div class="file-upload-wrapper">
+                        <input type="file" name="profile_pic" id="profilePic" accept="image/*">
+                        <label for="profilePic" class="file-upload-label">
+                            <div class="file-upload-content">
+                                <i class="fas fa-camera"></i>
+                                <span class="file-upload-text">Upload Profile Picture</span>
+                                <span class="file-upload-subtext">Optional - PNG, JPG, GIF (Max 16MB)</span>
+                            </div>
+                        </label>
+                        <div class="file-preview" id="filePreview"></div>
+                    </div>
+                </div>
+                
+                <!-- Terms and Conditions -->
+                <div class="terms-group">
+                    <label class="checkbox-container">
+                        <input type="checkbox" required id="termsCheckbox">
+                        <span class="checkmark"></span>
+                        <span class="checkbox-text">
+                            I agree to the <a href="#" class="terms-link">Terms of Service</a> and 
+                            <a href="#" class="terms-link">Privacy Policy</a>
+                        </span>
+                    </label>
+                </div>
+                
+                <button type="submit" class="auth-btn primary" id="signupBtn">
+                    <span class="btn-text">Create Account</span>
+                    <i class="fas fa-arrow-right btn-icon"></i>
+                    <div class="btn-loader"></div>
+                </button>
+            </form>
+            
+            <div class="auth-footer">
+                <p>Already have an account? <a href="{{ url_for('login') }}" class="auth-link">Sign In</a></p>
+            </div>
+        </div>
+        
+        <!-- Features Sidebar -->
+        <div class="features-sidebar">
+            <div class="feature-item">
+                <div class="feature-icon">
+                    <i class="fas fa-upload"></i>
+                </div>
+                <div class="feature-content">
+                    <h3>Multi-Format Support</h3>
+                    <p>Upload and analyze PDFs, Word docs, images, and more</p>
+                </div>
+            </div>
+            
+            <div class="feature-item">
+                <div class="feature-icon">
+                    <i class="fas fa-comments"></i>
+                </div>
+                <div class="feature-content">
+                    <h3>Natural Language Queries</h3>
+                    <p>Ask questions in plain English and get precise answers</p>
+                </div>
+            </div>
+            
+            <div class="feature-item">
+                <div class="feature-icon">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <div class="feature-content">
+                    <h3>Secure & Private</h3>
+                    <p>Your documents are encrypted and stored securely</p>
+                </div>
+            </div>
+            
+            <div class="feature-item">
+                <div class="feature-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="feature-content">
+                    <h3>Analytics Dashboard</h3>
+                    <p>Track your document usage and query patterns</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body>
+</html>

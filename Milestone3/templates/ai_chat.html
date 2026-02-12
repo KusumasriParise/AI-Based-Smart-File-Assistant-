@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat - AI Smart File Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ai_chat.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-left">
+                <div class="logo-small">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <h1>AI Smart File Assistant</h1>
+            </div>
+            <div class="header-right">
+                <nav class="header-nav">
+                    <a href="{{ url_for('dashboard') }}" class="nav-link">
+                        <i class="fas fa-home"></i>
+                        Dashboard
+                    </a>
+                    <a href="{{ url_for('ai_chat') }}" class="nav-link active">
+                        <i class="fas fa-comments"></i>
+                        AI Chat
+                    </a>
+                </nav>
+                <div class="user-info">
+                    <a href="{{ url_for('profile') }}" class="user-avatar-link">
+                        <div class="user-avatar">
+                            {% if user.profile_picture %}
+                                <img src="{{ url_for('static', filename='uploads/profiles/' + user.profile_picture) }}" alt="Profile">
+                            {% else %}
+                                <i class="fas fa-user"></i>
+                            {% endif %}
+                        </div>
+                    </a>
+                    <div class="user-details">
+                        <span class="user-name">{{ user.first_name }} {{ user.last_name }}</span>
+                        <span class="user-email">{{ user.email }}</span>
+                    </div>
+                </div>
+                <a href="{{ url_for('logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Logout
+                </a>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="dashboard-main">
+            <div class="chat-container">
+                <!-- Chat Header -->
+                <div class="chat-header">
+                    <div class="chat-title">
+                        <div class="ai-avatar">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="chat-info">
+                            <h2>AI Document Assistant</h2>
+                            <p class="chat-status">
+                                <span class="status-dot"></span>
+                                {% if enhanced_rag %}
+                                    Enhanced Conversational Mode • {{ documents|length }} document{{ 's' if documents|length != 1 else '' }} available
+                                {% else %}
+                                    Basic Mode • {{ documents|length }} document{{ 's' if documents|length != 1 else '' }} available
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="chat-actions">
+                        <button class="chat-action-btn" onclick="clearChat()" title="Clear Chat">
+                            <i class="fas fa-broom"></i>
+                        </button>
+                        <button class="chat-action-btn" onclick="newSession()" title="New Session">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                        <button class="chat-action-btn" onclick="showChatHistory()" title="Chat History">
+                            <i class="fas fa-history"></i>
+                        </button>
+                        <a href="{{ url_for('upload_document') }}" class="chat-action-btn" title="Upload Documents">
+                            <i class="fas fa-upload"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Chat Messages -->
+                <div class="chat-messages" id="chatMessages">
+                    <!-- Welcome Message -->
+                    <div class="message ai-message">
+                        <div class="message-avatar">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="message-content">
+                            <div class="message-text">
+                                <p>Hello {{ user.first_name }}! 👋</p>
+                                {% if enhanced_rag %}
+                                    <p>I'm your enhanced AI document assistant with Task 8 RAG implementation and conversational memory!</p>
+                                {% else %}
+                                    <p>I'm your AI document assistant with strict document-based responses.</p>
+                                {% endif %}
+                                {% if documents %}
+                                    <p>I have access to <strong>{{ documents|length }}</strong> document{{ 's' if documents|length != 1 else '' }}:</p>
+                                    <ul class="document-list">
+                                        {% for doc in documents[:5] %}
+                                            <li>📄 {{ doc.original_filename }}</li>
+                                        {% endfor %}
+                                        {% if documents|length > 5 %}
+                                            <li>... and {{ documents|length - 5 }} more</li>
+                                        {% endif %}
+                                    </ul>
+                                    <div class="rag-features">
+                                        <p><strong>🎯 RAG System Features:</strong></p>
+                                        <ul>
+                                            <li>✅ <strong>Document-Only Responses</strong> - I only answer from your uploaded documents</li>
+                                            <li>✅ <strong>Relevance Filtering</strong> - I only respond to questions I can answer from your documents</li>
+                                            <li>✅ <strong>Source Attribution</strong> - Every answer includes source document names</li>
+                                            <li>✅ <strong>Conversation Memory</strong> - I remember our chat for follow-up questions</li>
+                                            <li>✅ <strong>Auto-Save</strong> - All conversations are saved for future reference</li>
+                                        </ul>
+                                    </div>
+                                    {% if enhanced_rag %}
+                                        <p><strong>🚀 Task 8 Enhanced Mode Active:</strong> Powered by GPT-3.5-Turbo with LangChain RAG implementation</p>
+                                    {% else %}
+                                        <p><strong>⚡ Basic Mode:</strong> Using semantic search with document filtering</p>
+                                    {% endif %}
+                                    <p><strong>Ask me anything about these documents!</strong> I'll only respond if I can find relevant information.</p>
+                                {% else %}
+                                    <p>You haven't uploaded any documents yet. <a href="{{ url_for('upload_document') }}">Upload some documents</a> first, then come back to chat with me!</p>
+                                {% endif %}
+                            </div>
+                            <div class="message-time">Just now</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Input -->
+                <div class="chat-input-container">
+                    {% if documents %}
+                        <div class="quick-suggestions" id="quickSuggestions">
+                            <button class="suggestion-chip" data-query="Hi, can you help me?">
+                                <i class="fas fa-hand-wave"></i>
+                                Say Hello
+                            </button>
+                            <button class="suggestion-chip" data-query="What are the main topics in my documents?">
+                                <i class="fas fa-list"></i>
+                                Main Topics
+                            </button>
+                            <button class="suggestion-chip" data-query="Summarize the key points">
+                                <i class="fas fa-compress-alt"></i>
+                                Summarize
+                            </button>
+                            <button class="suggestion-chip" data-query="What can you help me with?">
+                                <i class="fas fa-question-circle"></i>
+                                Help
+                            </button>
+                        </div>
+                        
+                        <div class="chat-input-wrapper">
+                            <div class="input-container">
+                                <input type="text" 
+                                       id="chatInput" 
+                                       placeholder="Ask me anything about your documents..." 
+                                       class="chat-input"
+                                       autocomplete="off">
+                                <button id="sendButton" class="send-button">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                            <div class="input-footer">
+                                <small>Press Enter to send • AI responses are based only on your uploaded documents</small>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="no-documents-chat">
+                            <div class="no-docs-message">
+                                <i class="fas fa-folder-open"></i>
+                                <h3>No Documents Available</h3>
+                                <p>Upload documents first to start chatting with your AI assistant.</p>
+                                <a href="{{ url_for('upload_document') }}" class="btn btn-primary">
+                                    <i class="fas fa-upload"></i>
+                                    Upload Documents
+                                </a>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let messageCount = 1;
+        let currentSessionId = null;
+
+        // Initialize chat
+        document.addEventListener('DOMContentLoaded', function() {
+            const chatInput = document.getElementById('chatInput');
+            const sendButton = document.getElementById('sendButton');
+            
+            // Generate session ID for conversation continuity
+            currentSessionId = generateSessionId();
+            
+            if (chatInput && sendButton) {
+                // Send message on Enter key
+                chatInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        sendMessage();
+                    }
+                });
+
+                // Send message on button click
+                sendButton.addEventListener('click', sendMessage);
+            }
+
+            // Quick suggestions
+            document.querySelectorAll('.suggestion-chip').forEach(chip => {
+                chip.addEventListener('click', function() {
+                    const query = this.getAttribute('data-query');
+                    if (chatInput) {
+                        chatInput.value = query;
+                        sendMessage();
+                    }
+                });
+            });
+        });
+
+        // Generate session ID
+        function generateSessionId() {
+            return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        // New session function
+        function newSession() {
+            if (confirm('Start a new conversation? This will clear the current chat.')) {
+                currentSessionId = generateSessionId();
+                clearChat();
+                
+                // Show a message about new session
+                addAIMessage("New conversation started! I'm ready to help you with your documents. 🚀<br><small>💾 All conversations are automatically saved.</small>", [], 'system');
+            }
+        }
+
+        // Show chat history function
+        async function showChatHistory() {
+            try {
+                const response = await fetch('/ai-chat-sessions');
+                const result = await response.json();
+                
+                if (result.success && result.sessions.length > 0) {
+                    let historyHtml = '<div class="chat-history-modal"><div class="chat-history-content">';
+                    historyHtml += '<h3>📚 Chat History</h3>';
+                    historyHtml += '<div class="session-list">';
+                    
+                    result.sessions.forEach(session => {
+                        const date = new Date(session.last_message).toLocaleDateString();
+                        const time = new Date(session.last_message).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                        historyHtml += `
+                            <div class="session-item" onclick="loadSession('${session.session_id}')">
+                                <div class="session-info">
+                                    <strong>Session ${date}</strong>
+                                    <small>${session.message_count} messages • Last: ${time}</small>
+                                </div>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                        `;
+                    });
+                    
+                    historyHtml += '</div>';
+                    historyHtml += '<button onclick="closeHistoryModal()" class="close-history-btn">Close</button>';
+                    historyHtml += '</div></div>';
+                    
+                    document.body.insertAdjacentHTML('beforeend', historyHtml);
+                } else {
+                    addAIMessage("No previous conversations found. Start chatting to build your history! 💬", [], 'system');
+                }
+            } catch (error) {
+                console.error('Error loading chat history:', error);
+                addAIMessage("Sorry, I couldn't load your chat history right now. 😔", [], 'error');
+            }
+        }
+
+        // Load a specific session
+        async function loadSession(sessionId) {
+            try {
+                const response = await fetch(`/ai-chat-history?session_id=${sessionId}&limit=50`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Clear current chat
+                    const chatMessages = document.getElementById('chatMessages');
+                    chatMessages.innerHTML = '';
+                    
+                    // Set current session
+                    currentSessionId = sessionId;
+                    
+                    // Load messages
+                    result.messages.forEach(msg => {
+                        if (msg.message_type === 'human') {
+                            addUserMessage(msg.content, false); // Don't scroll for each message
+                        } else {
+                            addAIMessage(msg.content, [], 'loaded', false); // Don't scroll for each message
+                        }
+                    });
+                    
+                    // Scroll to bottom after all messages loaded
+                    scrollToBottom();
+                    
+                    // Close history modal
+                    closeHistoryModal();
+                    
+                    // Show loaded message
+                    addAIMessage(`📜 Conversation loaded! You can continue from where you left off.`, [], 'system');
+                }
+            } catch (error) {
+                console.error('Error loading session:', error);
+                addAIMessage("Sorry, I couldn't load that conversation. 😔", [], 'error');
+            }
+        }
+
+        // Close history modal
+        function closeHistoryModal() {
+            const modal = document.querySelector('.chat-history-modal');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        // Send message function
+        async function sendMessage() {
+            const chatInput = document.getElementById('chatInput');
+            const sendButton = document.getElementById('sendButton');
+            const chatMessages = document.getElementById('chatMessages');
+            
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            // Add user message to chat
+            addUserMessage(message);
+            
+            // Clear input and show loading
+            chatInput.value = '';
+            sendButton.disabled = true;
+            sendButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+            // Add typing indicator
+            const typingId = addTypingIndicator();
+
+            try {
+                const response = await fetch('/ai-chat-query', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        query: message,
+                        session_id: currentSessionId
+                    })
+                });
+
+                const result = await response.json();
+
+                // Remove typing indicator
+                removeTypingIndicator(typingId);
+
+                if (result.success) {
+                    // Update session ID if provided
+                    if (result.session_id) {
+                        currentSessionId = result.session_id;
+                    }
+                    
+                    addAIMessage(result.answer, result.sources, result.type);
+                    
+                    // Show save indicator
+                    showSaveIndicator();
+                } else {
+                    addAIMessage('Sorry, I encountered an error processing your request. Please try again.', [], 'error');
+                }
+
+            } catch (error) {
+                console.error('Chat error:', error);
+                removeTypingIndicator(typingId);
+                addAIMessage('Sorry, I\'m having trouble connecting right now. Please check your connection and try again.', [], 'error');
+            } finally {
+                // Reset send button
+                sendButton.disabled = false;
+                sendButton.innerHTML = '<i class="fas fa-paper-plane"></i>';
+                
+                // Focus back on input
+                chatInput.focus();
+            }
+        }
+
+        // Add user message to chat
+        function addUserMessage(message, shouldScroll = true) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message user-message';
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    <div class="message-text">
+                        <p>${escapeHtml(message)}</p>
+                    </div>
+                    <div class="message-time">${getCurrentTime()}</div>
+                </div>
+                <div class="message-avatar">
+                    <i class="fas fa-user"></i>
+                </div>
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            if (shouldScroll) scrollToBottom();
+        }
+
+        // Add AI message to chat
+        function addAIMessage(answer, sources, type, shouldScroll = true) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ai-message';
+            
+            let formattedAnswer = formatAIAnswer(answer, sources, type);
+            
+            messageDiv.innerHTML = `
+                <div class="message-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="message-content">
+                    <div class="message-text">
+                        ${formattedAnswer}
+                    </div>
+                    <div class="message-time">${getCurrentTime()}</div>
+                </div>
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            if (shouldScroll) scrollToBottom();
+        }
+
+        // Format AI answer with Task 8 structure
+        function formatAIAnswer(answer, sources, type) {
+            let formatted = answer.replace(/\n/g, '<br>');
+            
+            // Check if it's a "no relevant info" response
+            if (formatted.includes('No relevant information found in the indexed documents')) {
+                return `<div class="no-relevant-info">
+                    <i class="fas fa-exclamation-triangle"></i><br>
+                    ${formatted}
+                    <br><small>Try rephrasing your question or ask about topics covered in your uploaded documents.</small>
+                </div>`;
+            }
+            
+            // Format different response types
+            if (type === 'greeting' || type === 'system') {
+                formatted = `<div class="greeting-response">${formatted}</div>`;
+            } else if (type === 'task8_rag') {
+                // Task 8 enhanced conversational response
+                formatted = `<div class="task8-response">
+                    <div class="response-badge">🎯 Task 8 RAG Response</div>
+                    <div class="document-response">${formatted}</div>
+                </div>`;
+            } else if (type === 'conversational') {
+                // Enhanced conversational response
+                formatted = `<div class="conversational-response">
+                    <div class="response-badge">🧠 Enhanced RAG Response</div>
+                    <div class="document-response">${formatted}</div>
+                </div>`;
+            } else if (type === 'basic') {
+                formatted = `<div class="document-response">
+                    <div class="response-badge">⚡ Document-Based Response</div>
+                    ${formatted}
+                </div>`;
+            } else if (type === 'loaded') {
+                formatted = `<div class="loaded-response">${formatted}</div>`;
+            }
+            
+            return formatted;
+        }
+
+        // Add typing indicator
+        function addTypingIndicator() {
+            const chatMessages = document.getElementById('chatMessages');
+            const typingDiv = document.createElement('div');
+            const typingId = 'typing-' + Date.now();
+            typingDiv.id = typingId;
+            typingDiv.className = 'message ai-message typing-message';
+            typingDiv.innerHTML = `
+                <div class="message-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="message-content">
+                    <div class="typing-indicator">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+            `;
+            
+            chatMessages.appendChild(typingDiv);
+            scrollToBottom();
+            return typingId;
+        }
+
+        // Remove typing indicator
+        function removeTypingIndicator(typingId) {
+            const typingElement = document.getElementById(typingId);
+            if (typingElement) {
+                typingElement.remove();
+            }
+        }
+
+        // Clear chat
+        function clearChat() {
+            const chatMessages = document.getElementById('chatMessages');
+            // Keep only the welcome message (first message)
+            const welcomeMessage = chatMessages.firstElementChild;
+            chatMessages.innerHTML = '';
+            chatMessages.appendChild(welcomeMessage);
+            
+            // Show quick suggestions again
+            const quickSuggestions = document.getElementById('quickSuggestions');
+            if (quickSuggestions) {
+                quickSuggestions.style.display = 'flex';
+            }
+        }
+
+        // Show save indicator
+        function showSaveIndicator() {
+            let indicator = document.getElementById('saveIndicator');
+            if (!indicator) {
+                indicator = document.createElement('div');
+                indicator.id = 'saveIndicator';
+                indicator.className = 'save-indicator';
+                indicator.innerHTML = '💾 Conversation saved';
+                document.body.appendChild(indicator);
+            }
+            
+            indicator.classList.add('show');
+            setTimeout(() => {
+                indicator.classList.remove('show');
+            }, 2000);
+        }
+
+        // Utility functions
+        function scrollToBottom() {
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function getCurrentTime() {
+            return new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Hide quick suggestions after first message
+        function hideQuickSuggestions() {
+            const quickSuggestions = document.getElementById('quickSuggestions');
+            if (quickSuggestions) {
+                quickSuggestions.style.display = 'none';
+            }
+        }
+
+        // Override addUserMessage to hide suggestions
+        const originalAddUserMessage = addUserMessage;
+        addUserMessage = function(message) {
+            hideQuickSuggestions();
+            originalAddUserMessage(message);
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - AI Smart File Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-left">
+                <div class="logo-small">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <h1>AI Smart File Assistant</h1>
+            </div>
+            <div class="header-right">
+                <nav class="header-nav">
+                    <a href="{{ url_for('dashboard') }}" class="nav-link active">
+                        <i class="fas fa-home"></i>
+                        Dashboard
+                    </a>
+                    <a href="{{ url_for('ai_chat') }}" class="nav-link">
+                        <i class="fas fa-comments"></i>
+                        AI Chat
+                    </a>
+                </nav>
+                <div class="user-info">
+                    <a href="{{ url_for('profile') }}" class="user-avatar-link">
+                        <div class="user-avatar">
+                            {% if user.profile_picture %}
+                                <img src="{{ url_for('static', filename='uploads/profiles/' + user.profile_picture) }}" alt="Profile">
+                            {% else %}
+                                <i class="fas fa-user"></i>
+                            {% endif %}
+                        </div>
+                    </a>
+                    <div class="user-details">
+                        <span class="user-name">{{ user.first_name }} {{ user.last_name }}</span>
+                        <span class="user-email">{{ user.email }}</span>
+                        <span class="user-index">Index: {{ user.pinecone_index[:8] }}...</span>
+                    </div>
+                </div>
+                <a href="{{ url_for('logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Logout
+                </a>
+            </div>
+        </header>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="dashboard-flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash-message flash-{{ category }}">
+                            <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-triangle' if category == 'error' else 'info-circle' }}"></i>
+                            {{ message }}
+                            <button class="close-flash" onclick="this.parentElement.remove()">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Main Content -->
+        <main class="dashboard-main">
+            <div class="welcome-section">
+                <h2>Welcome back, {{ user.first_name }}!</h2>
+                <p>Ready to analyze your documents with AI-powered insights?</p>
+            </div>
+
+            <div class="dashboard-grid">
+                <!-- Upload Documents -->
+                <a href="{{ url_for('upload_document') }}" class="dashboard-card-link">
+                    <div class="dashboard-card upload-card">
+                        <div class="card-header">
+                            <i class="fas fa-upload"></i>
+                            <h3>Upload Documents</h3>
+                        </div>
+                        <div class="card-content">
+                            <p>Upload multiple document formats for AI analysis</p>
+                            <div class="upload-area">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <span>Click to upload documents</span>
+                            </div>
+                            <div class="supported-formats">
+                                <span>Supports: PDF, DOCX, HTML, TXT</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+
+                <!-- Recent Documents -->
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <i class="fas fa-file-alt"></i>
+                        <h3>Recent Documents ({{ documents|length }})</h3>
+                    </div>
+                    <div class="card-content">
+                        {% if documents %}
+                            <div class="document-list">
+                                {% for doc in documents[:3] %}
+                                    <div class="document-item">
+                                        {% if doc.file_type == 'pdf' %}
+                                            <i class="fas fa-file-pdf"></i>
+                                        {% elif doc.file_type in ['doc', 'docx'] %}
+                                            <i class="fas fa-file-word"></i>
+                                        {% elif doc.file_type == 'html' %}
+                                            <i class="fas fa-file-code"></i>
+                                        {% else %}
+                                            <i class="fas fa-file-alt"></i>
+                                        {% endif %}
+                                        <div class="document-info">
+                                            <span class="document-name">{{ doc.original_filename }}</span>
+                                            <span class="document-date">{{ doc.upload_date }}</span>
+                                        </div>
+                                        <div class="document-actions">
+                                            <a href="{{ url_for('view_document_route', document_id=doc.id) }}" class="action-btn view-btn" title="View" target="_blank">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="{{ url_for('download_document_route', document_id=doc.id) }}" class="action-btn download-btn" title="Download">
+                                                <i class="fas fa-download"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <a href="{{ url_for('upload_document') }}" class="view-all-btn">View All Documents</a>
+                        {% else %}
+                            <div class="no-documents">
+                                <i class="fas fa-folder-open"></i>
+                                <p>No documents uploaded yet</p>
+                                <a href="{{ url_for('upload_document') }}" class="upload-link">Upload your first document</a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- AI Chat Interface -->
+                <a href="{{ url_for('ai_chat') }}" class="dashboard-card-link">
+                    <div class="dashboard-card ai-chat-card">
+                        <div class="card-header">
+                            <i class="fas fa-comments"></i>
+                            <h3>AI Chat Assistant</h3>
+                        </div>
+                        <div class="card-content">
+                            <p>Chat with your AI assistant about your documents</p>
+                            <div class="chat-preview">
+                                <div class="chat-bubble">
+                                    <i class="fas fa-robot"></i>
+                                    <span>Ask me anything about your {{ documents|length }} document{{ 's' if documents|length != 1 else '' }}!</span>
+                                </div>
+                            </div>
+                            <div class="chat-features">
+                                <span><i class="fas fa-search"></i> Smart Search</span>
+                                <span><i class="fas fa-lightbulb"></i> Insights</span>
+                                <span><i class="fas fa-compress-alt"></i> Summaries</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+
+                <!-- Analytics -->
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <i class="fas fa-chart-bar"></i>
+                        <h3>Analytics</h3>
+                    </div>
+                    <div class="card-content">
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <span class="stat-number">{{ documents|length }}</span>
+                                <span class="stat-label">Documents Processed</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-number">0</span>
+                                <span class="stat-label">AI Queries</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-number">100%</span>
+                                <span class="stat-label">Accuracy Rate</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <i class="fas fa-bolt"></i>
+                        <h3>Quick Actions</h3>
+                    </div>
+                    <div class="card-content">
+                        <div class="quick-actions">
+                            <a href="{{ url_for('upload_document') }}" class="quick-action-btn">
+                                <i class="fas fa-upload"></i>
+                                <span>Upload Documents</span>
+                            </a>
+                            <button class="quick-action-btn">
+                                <i class="fas fa-search"></i>
+                                <span>Search Documents</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Auto-hide flash messages
+        setTimeout(() => {
+            const flashMessages = document.querySelectorAll('.flash-message');
+            flashMessages.forEach(msg => {
+                if (!msg.classList.contains('flash-error')) {
+                    msg.style.opacity = '0';
+                    setTimeout(() => msg.remove(), 300);
+                }
+            });
+        }, 5000);
+
+        // Query suggestions
+        document.querySelectorAll('.suggestion-tag').forEach(tag => {
+            tag.addEventListener('click', function() {
+                document.querySelector('.query-input').value = this.textContent;
+            });
+        });
+
+        // Query submission
+        document.querySelector('.query-btn').addEventListener('click', function() {
+            const query = document.querySelector('.query-input').value;
+            if (query.trim()) {
+                alert('AI Query feature will be implemented soon!\nQuery: ' + query);
+            }
+        });
+
+        // Download icon click handler for dashboard
+        document.querySelectorAll('.download-icon').forEach(icon => {
+            icon.addEventListener('click', function(e) {
+                e.stopPropagation(); // Prevent button click
+                
+                const documentId = this.getAttribute('data-document-id');
+                const documentName = this.getAttribute('data-document-name');
+                
+                // Add visual feedback to the icon
+                this.style.transform = 'scale(1.2)';
+                this.style.color = '#10b981';
+                
+                setTimeout(() => {
+                    this.style.transform = '';
+                    this.style.color = '';
+                }, 200);
+                
+                // Trigger download by creating a temporary link
+                const downloadUrl = `/download-document/${documentId}`;
+                const tempLink = document.createElement('a');
+                tempLink.href = downloadUrl;
+                tempLink.style.display = 'none';
+                document.body.appendChild(tempLink);
+                tempLink.click();
+                document.body.removeChild(tempLink);
+            });
+        });
+    </script>
+</body>
+</html>

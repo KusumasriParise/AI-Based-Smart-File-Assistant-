@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Documents - AI Smart File Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/upload.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-left">
+                <div class="logo-small">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <h1>AI Smart File Assistant</h1>
+            </div>
+            <div class="header-right">
+                <nav class="header-nav">
+                    <a href="{{ url_for('dashboard') }}" class="nav-link">
+                        <i class="fas fa-home"></i>
+                        Dashboard
+                    </a>
+                    <a href="{{ url_for('ai_chat') }}" class="nav-link">
+                        <i class="fas fa-comments"></i>
+                        AI Chat
+                    </a>
+                </nav>
+                <div class="user-info">
+                    <a href="{{ url_for('profile') }}" class="user-avatar-link">
+                        <div class="user-avatar">
+                            {% if user and user.profile_picture %}
+                                <img src="{{ url_for('static', filename='uploads/profiles/' + user.profile_picture) }}" alt="Profile">
+                            {% else %}
+                                <i class="fas fa-user"></i>
+                            {% endif %}
+                        </div>
+                    </a>
+                    <div class="user-details">
+                        <span class="user-name">{{ session.get('user_name', 'User') }}</span>
+                        <span class="user-email">{{ session.get('user_email', '') }}</span>
+                    </div>
+                </div>
+                <a href="{{ url_for('logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Logout
+                </a>
+            </div>
+        </header>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="dashboard-flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash-message flash-{{ category }}">
+                            <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-triangle' if category == 'error' else 'info-circle' }}"></i>
+                            {{ message }}
+                            <button class="close-flash" onclick="this.parentElement.remove()">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Main Content -->
+        <main class="dashboard-main">
+            <div class="upload-container">
+                <div class="upload-header">
+                    <h2>Upload Documents</h2>
+                    <p>Upload your documents for AI-powered analysis and querying</p>
+                </div>
+
+                <!-- Upload Section -->
+                <div class="upload-section">
+                    <div class="upload-card">
+                        <div class="card-header">
+                            <h3>
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                Upload New Document
+                            </h3>
+                        </div>
+                        
+                        <form method="POST" enctype="multipart/form-data" class="upload-form" id="uploadForm">
+                            <div class="upload-area" id="uploadArea">
+                                <div class="upload-content">
+                                    <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                                    <h4>Drag & Drop your documents here</h4>
+                                    <p>or click to browse files (multiple files supported)</p>
+                                    <input type="file" name="document" id="documentInput" accept=".pdf,.doc,.docx,.html,.txt" multiple required>
+                                </div>
+                                
+                                <div class="upload-info">
+                                    <div class="supported-formats">
+                                        <h5>Supported Formats:</h5>
+                                        <div class="format-tags">
+                                            <span class="format-tag">
+                                                <i class="fas fa-file-pdf"></i>
+                                                PDF
+                                            </span>
+                                            <span class="format-tag">
+                                                <i class="fas fa-file-word"></i>
+                                                DOC/DOCX
+                                            </span>
+                                            <span class="format-tag">
+                                                <i class="fas fa-file-code"></i>
+                                                HTML
+                                            </span>
+                                            <span class="format-tag">
+                                                <i class="fas fa-file-alt"></i>
+                                                TXT
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Progress Bar -->
+                            <div class="progress-container" id="progressContainer" style="display: none;">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="progressFill"></div>
+                                </div>
+                                <div class="progress-text" id="progressText">0%</div>
+                            </div>
+
+                            <!-- File Preview -->
+                            <div class="files-preview" id="filesPreview" style="display: none;">
+                                <div class="preview-header">
+                                    <h4>Selected Files</h4>
+                                    <button type="button" class="clear-all-files" id="clearAllFiles">
+                                        <i class="fas fa-times"></i>
+                                        Clear All
+                                    </button>
+                                </div>
+                                <div class="files-list" id="filesList">
+                                    <!-- Files will be added here dynamically -->
+                                </div>
+                            </div>
+
+                            <div class="upload-actions">
+                                <button type="submit" class="btn btn-primary" id="uploadBtn">
+                                    <i class="fas fa-upload"></i>
+                                    <span id="uploadBtnText">Upload Documents</span>
+                                </button>
+                                <button type="button" class="btn btn-secondary" id="cancelBtn" style="display: none;">
+                                    <i class="fas fa-times"></i>
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Documents List -->
+                <div class="documents-section">
+                    <div class="documents-card">
+                        <div class="card-header">
+                            <h3>
+                                <i class="fas fa-file-alt"></i>
+                                Your Documents
+                                <span class="document-count">({{ documents|length }})</span>
+                            </h3>
+                        </div>
+                        
+                        {% if documents %}
+                            <div class="documents-list">
+                                {% for doc in documents %}
+                                    <div class="document-item">
+                                        <div class="document-icon">
+                                            {% if doc.file_type == 'pdf' %}
+                                                <i class="fas fa-file-pdf"></i>
+                                            {% elif doc.file_type in ['doc', 'docx'] %}
+                                                <i class="fas fa-file-word"></i>
+                                            {% elif doc.file_type == 'html' %}
+                                                <i class="fas fa-file-code"></i>
+                                            {% else %}
+                                                <i class="fas fa-file-alt"></i>
+                                            {% endif %}
+                                        </div>
+                                        
+                                        <div class="document-info">
+                                            <h4>{{ doc.original_filename }}</h4>
+                                            <div class="document-meta">
+                                                <span class="file-type">{{ doc.file_type.upper() }}</span>
+                                                <span class="file-size">{{ "%.1f"|format(doc.file_size / 1024) }} KB</span>
+                                                <span class="upload-date">{{ doc.upload_date }}</span>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="document-actions">
+                                            <a href="{{ url_for('view_document', document_id=doc.id) }}" class="action-btn view-btn" title="View" target="_blank">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="{{ url_for('download_document_route', document_id=doc.id) }}" class="action-btn download-btn" title="Download">
+                                                <i class="fas fa-download"></i>
+                                            </a>
+                                            <button class="action-btn delete-btn-container" title="Delete">
+                                                <i class="fas fa-trash delete-icon" data-document-id="{{ doc.id }}" data-document-name="{{ doc.original_filename }}"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="no-documents">
+                                <i class="fas fa-folder-open"></i>
+                                <h4>No documents uploaded yet</h4>
+                                <p>Upload your first document to get started with AI-powered analysis</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // File upload handling
+        const uploadArea = document.getElementById('uploadArea');
+        const documentInput = document.getElementById('documentInput');
+        const filesPreview = document.getElementById('filesPreview');
+        const filesList = document.getElementById('filesList');
+        const progressContainer = document.getElementById('progressContainer');
+        const uploadForm = document.getElementById('uploadForm');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const uploadBtnText = document.getElementById('uploadBtnText');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const clearAllFiles = document.getElementById('clearAllFiles');
+
+        let selectedFiles = [];
+
+        // Click to select files
+        uploadArea.addEventListener('click', (e) => {
+            if (e.target !== documentInput) {
+                documentInput.click();
+            }
+        });
+        
+        // Drag and drop functionality
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('drag-over');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('drag-over');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('drag-over');
+            const files = Array.from(e.dataTransfer.files);
+            if (files.length > 0) {
+                handleMultipleFiles(files);
+            }
+        });
+
+        // File input change
+        documentInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                const files = Array.from(e.target.files);
+                handleMultipleFiles(files);
+            }
+        });
+
+        // Handle multiple files selection
+        function handleMultipleFiles(files) {
+            const validFiles = [];
+            const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/html', 'text/plain'];
+            const maxSize = 16 * 1024 * 1024; // 16MB
+
+            files.forEach(file => {
+                // Validate file type
+                if (!allowedTypes.includes(file.type)) {
+                    showFlashMessage('error', `Invalid file type: ${file.name}. Please upload PDF, DOC, DOCX, HTML, or TXT files only.`);
+                    return;
+                }
+
+                // Validate file size
+                if (file.size > maxSize) {
+                    showFlashMessage('error', `File too large: ${file.name}. Maximum size is 16MB.`);
+                    return;
+                }
+
+                // Check for duplicates
+                if (!selectedFiles.some(f => f.name === file.name && f.size === file.size)) {
+                    validFiles.push(file);
+                }
+            });
+
+            if (validFiles.length > 0) {
+                selectedFiles = selectedFiles.concat(validFiles);
+                updateFilesPreview();
+                updateUploadButton();
+            }
+        }
+
+        // Update files preview
+        function updateFilesPreview() {
+            if (selectedFiles.length === 0) {
+                filesPreview.style.display = 'none';
+                uploadArea.style.display = 'block';
+                return;
+            }
+
+            filesPreview.style.display = 'block';
+            uploadArea.style.display = 'none';
+
+            filesList.innerHTML = '';
+            selectedFiles.forEach((file, index) => {
+                const fileItem = createFilePreviewItem(file, index);
+                filesList.appendChild(fileItem);
+            });
+        }
+
+        // Create file preview item
+        function createFilePreviewItem(file, index) {
+            const fileItem = document.createElement('div');
+            fileItem.className = 'file-preview-item';
+            
+            const extension = file.name.split('.').pop().toLowerCase();
+            let iconClass = 'fas fa-file-alt';
+            
+            if (extension === 'pdf') {
+                iconClass = 'fas fa-file-pdf';
+            } else if (['doc', 'docx'].includes(extension)) {
+                iconClass = 'fas fa-file-word';
+            } else if (extension === 'html') {
+                iconClass = 'fas fa-file-code';
+            }
+
+            fileItem.innerHTML = `
+                <div class="file-preview-content">
+                    <i class="${iconClass} preview-icon"></i>
+                    <div class="preview-info">
+                        <span class="file-name">${file.name}</span>
+                        <span class="file-size">${formatFileSize(file.size)}</span>
+                    </div>
+                    <button type="button" class="remove-file" data-index="${index}">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+
+            // Add remove file functionality
+            const removeBtn = fileItem.querySelector('.remove-file');
+            removeBtn.addEventListener('click', () => {
+                removeFile(index);
+            });
+
+            return fileItem;
+        }
+
+        // Remove individual file
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            updateFilesPreview();
+            updateUploadButton();
+            
+            // Update the file input
+            updateFileInput();
+        }
+
+        // Clear all files
+        clearAllFiles.addEventListener('click', () => {
+            selectedFiles = [];
+            documentInput.value = '';
+            updateFilesPreview();
+            updateUploadButton();
+        });
+
+        // Update file input with selected files
+        function updateFileInput() {
+            const dt = new DataTransfer();
+            selectedFiles.forEach(file => {
+                dt.items.add(file);
+            });
+            documentInput.files = dt.files;
+        }
+
+        // Update upload button text
+        function updateUploadButton() {
+            if (selectedFiles.length === 0) {
+                uploadBtnText.textContent = 'Upload Documents';
+                uploadBtn.disabled = true;
+            } else if (selectedFiles.length === 1) {
+                uploadBtnText.textContent = 'Upload 1 Document';
+                uploadBtn.disabled = false;
+            } else {
+                uploadBtnText.textContent = `Upload ${selectedFiles.length} Documents`;
+                uploadBtn.disabled = false;
+            }
+        }
+
+        // Initialize upload button state
+        updateUploadButton();
+
+        // Format file size
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Form submission with progress
+        uploadForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (selectedFiles.length === 0) {
+                alert('Please select at least one file to upload');
+                return;
+            }
+            
+            // Show progress
+            progressContainer.style.display = 'block';
+            uploadBtn.style.display = 'none';
+            cancelBtn.style.display = 'inline-flex';
+            
+            // Upload files in parallel for speed
+            uploadFilesInParallel();
+        });
+
+        // Upload files in parallel for faster processing
+        async function uploadFilesInParallel() {
+            const batchSize = 4; // Upload 4 files at a time as requested
+            const totalFiles = selectedFiles.length;
+            let completedUploads = 0;
+            let successCount = 0;
+            let failCount = 0;
+
+            try {
+                // Process files in batches of 4
+                for (let i = 0; i < totalFiles; i += batchSize) {
+                    const batch = selectedFiles.slice(i, i + batchSize);
+                    
+                    // Upload current batch in parallel
+                    const batchPromises = batch.map(file => uploadSingleFile(file));
+                    const batchResults = await Promise.allSettled(batchPromises);
+                    
+                    // Process batch results
+                    batchResults.forEach(result => {
+                        completedUploads++;
+                        if (result.status === 'fulfilled' && result.value.success) {
+                            successCount++;
+                        } else {
+                            failCount++;
+                            if (result.status === 'rejected') {
+                                console.error('Upload rejected:', result.reason);
+                            }
+                        }
+                        
+                        // Update progress
+                        const progressPercent = (completedUploads / totalFiles) * 100;
+                        updateProgress(progressPercent);
+                    });
+                    
+                    // Very small delay between batches (only if more batches)
+                    if (i + batchSize < totalFiles) {
+                        await new Promise(resolve => setTimeout(resolve, 100));
+                    }
+                }
+
+                // Show final results
+                setTimeout(() => {
+                    if (successCount > 0) {
+                        showFlashMessage('success', `🎉 Successfully uploaded ${successCount} document${successCount > 1 ? 's' : ''}!`);
+                    }
+                    if (failCount > 0) {
+                        showFlashMessage('error', `❌ Failed to upload ${failCount} document${failCount > 1 ? 's' : ''}`);
+                    }
+                    
+                    // Reset form
+                    selectedFiles = [];
+                    documentInput.value = '';
+                    updateFilesPreview();
+                    updateUploadButton();
+                    progressContainer.style.display = 'none';
+                    uploadBtn.style.display = 'inline-flex';
+                    cancelBtn.style.display = 'none';
+                    
+                    // Quick reload to show new documents
+                    if (successCount > 0) {
+                        setTimeout(() => {
+                            location.reload();
+                        }, 300);
+                    }
+                }, 200);
+
+            } catch (error) {
+                console.error('Batch upload error:', error);
+                showFlashMessage('error', 'Upload process encountered errors');
+                
+                // Reset form on error
+                progressContainer.style.display = 'none';
+                uploadBtn.style.display = 'inline-flex';
+                cancelBtn.style.display = 'none';
+            }
+        }
+
+        // Upload single file with optimized settings for 4 files in 30 seconds
+        async function uploadSingleFile(file) {
+            const formData = new FormData();
+            formData.append('document', file);  // Changed back to 'document' to match working version
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 25000); // 25 second timeout
+
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData,
+                    signal: controller.signal,
+                    // Add performance headers
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                clearTimeout(timeoutId);
+
+                if (response.ok) {
+                    const result = await response.json();
+                    return { success: true, file: file.name, result };
+                } else {
+                    const errorText = await response.text();
+                    throw new Error(`HTTP ${response.status}: ${errorText}`);
+                }
+            } catch (error) {
+                console.error(`Upload failed for ${file.name}:`, error);
+                if (error.name === 'AbortError') {
+                    showFlashMessage('error', `⏱️ Upload timeout for ${file.name} (25s limit)`);
+                } else {
+                    showFlashMessage('error', `❌ Failed to upload ${file.name}: ${error.message}`);
+                }
+                return { success: false, file: file.name, error: error.message };
+            }
+        }
+
+        // Update progress bar with time estimation for 4 files in 30 seconds
+        function updateProgress(percent) {
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            
+            progressFill.style.width = percent + '%';
+            
+            if (percent === 100) {
+                progressText.innerHTML = '100% - Complete! 🎉';
+            } else if (percent >= 75) {
+                progressText.innerHTML = `${Math.round(percent)}% - Almost done! ⚡`;
+            } else if (percent >= 50) {
+                progressText.innerHTML = `${Math.round(percent)}% - Halfway there! 🚀`;
+            } else {
+                progressText.innerHTML = `${Math.round(percent)}% - Processing files... ⏱️`;
+            }
+        }
+
+        // Auto-hide flash messages
+        setTimeout(() => {
+            const flashMessages = document.querySelectorAll('.flash-message');
+            flashMessages.forEach(msg => {
+                if (!msg.classList.contains('flash-error')) {
+                    msg.style.opacity = '0';
+                    setTimeout(() => msg.remove(), 300);
+                }
+            });
+        }, 5000);
+
+        // Document actions - handle regular buttons (exclude view, download and delete)
+        document.querySelectorAll('.action-btn:not(.delete-btn-container):not(.download-btn):not(.view-btn)').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                const action = this.title.toLowerCase();
+                
+                // Add click feedback for other buttons
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 150);
+                
+                alert(`${action} functionality will be implemented soon`);
+            });
+        });
+
+        // View button click feedback (since it's now a link)
+        document.querySelectorAll('.view-btn').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                // Add visual feedback
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 150);
+                
+                // Show viewing message
+                showFlashMessage('info', 'Opening document...');
+            });
+        });
+
+        // Download button click feedback (since it's now a link)
+        document.querySelectorAll('.download-btn').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                // Add visual feedback
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 150);
+                
+                // Show downloading message
+                showFlashMessage('info', 'Downloading document...');
+            });
+        });
+
+        // Delete icon specific click handler
+        document.querySelectorAll('.delete-icon').forEach(icon => {
+            icon.addEventListener('click', function(e) {
+                e.stopPropagation(); // Prevent button click
+                
+                const documentId = this.getAttribute('data-document-id');
+                const documentName = this.getAttribute('data-document-name');
+                
+                // Add visual feedback to the icon
+                this.style.transform = 'scale(1.2)';
+                this.style.color = '#dc2626';
+                
+                setTimeout(() => {
+                    this.style.transform = '';
+                    this.style.color = '';
+                }, 200);
+                
+                // Show confirmation and delete if confirmed
+                if (confirm(`Are you sure you want to delete "${documentName}"?\n\nThis will permanently remove the document and all its data from Pinecone.`)) {
+                    deleteDocument(documentId, documentName, this.parentElement);
+                }
+            });
+        });
+
+        // Delete document function
+        async function deleteDocument(documentId, documentName, buttonElement) {
+            try {
+                // Disable button and show loading
+                buttonElement.disabled = true;
+                buttonElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                
+                const response = await fetch(`/delete-document/${documentId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Remove the document item from the DOM
+                    const documentItem = buttonElement.closest('.document-item');
+                    documentItem.style.opacity = '0';
+                    documentItem.style.transform = 'translateX(-100%)';
+                    
+                    setTimeout(() => {
+                        documentItem.remove();
+                        
+                        // Check if no documents left
+                        const documentsList = document.querySelector('.documents-list');
+                        if (documentsList && documentsList.children.length === 0) {
+                            location.reload(); // Reload to show "no documents" message
+                        } else {
+                            // Update document count
+                            const countElement = document.querySelector('.document-count');
+                            if (countElement) {
+                                const currentCount = parseInt(countElement.textContent.match(/\d+/)[0]);
+                                countElement.textContent = `(${currentCount - 1})`;
+                            }
+                        }
+                    }, 300);
+                    
+                    // Show success message
+                    showFlashMessage('success', `Document "${documentName}" deleted successfully!`);
+                    
+                } else {
+                    // Re-enable button
+                    buttonElement.disabled = false;
+                    buttonElement.innerHTML = '<i class="fas fa-trash"></i>';
+                    
+                    // Show error message
+                    showFlashMessage('error', result.message || 'Failed to delete document');
+                }
+                
+            } catch (error) {
+                console.error('Error deleting document:', error);
+                
+                // Re-enable button
+                buttonElement.disabled = false;
+                buttonElement.innerHTML = '<i class="fas fa-trash"></i>';
+                
+                showFlashMessage('error', 'Network error occurred while deleting document');
+            }
+        }
+
+        // Show flash message function
+        function showFlashMessage(type, message) {
+            const flashContainer = document.querySelector('.dashboard-flash-messages') || 
+                                 document.createElement('div');
+            
+            if (!flashContainer.classList.contains('dashboard-flash-messages')) {
+                flashContainer.className = 'dashboard-flash-messages';
+                document.querySelector('.dashboard-container').insertBefore(
+                    flashContainer, 
+                    document.querySelector('.dashboard-main')
+                );
+            }
+            
+            const flashMessage = document.createElement('div');
+            flashMessage.className = `flash-message flash-${type}`;
+            flashMessage.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-triangle'}"></i>
+                ${message}
+                <button class="close-flash" onclick="this.parentElement.remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            flashContainer.appendChild(flashMessage);
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                if (flashMessage.parentNode) {
+                    flashMessage.style.opacity = '0';
+                    setTimeout(() => flashMessage.remove(), 300);
+                }
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

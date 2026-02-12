@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - AI Smart File Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-left">
+                <div class="logo-small">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <h1>AI Smart File Assistant</h1>
+            </div>
+            <div class="header-right">
+                <nav class="header-nav">
+                    <a href="{{ url_for('dashboard') }}" class="nav-link">
+                        <i class="fas fa-home"></i>
+                        Dashboard
+                    </a>
+                    <a href="{{ url_for('ai_chat') }}" class="nav-link">
+                        <i class="fas fa-comments"></i>
+                        AI Chat
+                    </a>
+                </nav>
+                <div class="user-info">
+                    <a href="{{ url_for('profile') }}" class="user-avatar-link">
+                        <div class="user-avatar">
+                            {% if user.profile_picture %}
+                                <img src="{{ url_for('static', filename='uploads/profiles/' + user.profile_picture) }}" alt="Profile">
+                            {% else %}
+                                <i class="fas fa-user"></i>
+                            {% endif %}
+                        </div>
+                    </a>
+                    <div class="user-details">
+                        <span class="user-name">{{ user.first_name }} {{ user.last_name }}</span>
+                        <span class="user-email">{{ user.email }}</span>
+                    </div>
+                </div>
+                <a href="{{ url_for('logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Logout
+                </a>
+            </div>
+        </header>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="dashboard-flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash-message flash-{{ category }}">
+                            <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-triangle' if category == 'error' else 'info-circle' }}"></i>
+                            {{ message }}
+                            <button class="close-flash" onclick="this.parentElement.remove()">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Main Content -->
+        <main class="dashboard-main">
+            <div class="profile-container">
+                <div class="profile-header">
+                    <h2>My Profile</h2>
+                    <p>Manage your account information and settings</p>
+                </div>
+
+                <div class="profile-content">
+                    <!-- Profile Information Card -->
+                    <div class="profile-card">
+                        <div class="card-header">
+                            <h3>
+                                <i class="fas fa-user-circle"></i>
+                                Personal Information
+                            </h3>
+                        </div>
+                        
+                        <form method="POST" enctype="multipart/form-data" class="profile-form" id="profileForm">
+                            <div class="form-section">
+                                <div class="profile-picture-section">
+                                    <div class="current-picture" id="currentProfilePic">
+                                        {% if user.profile_picture %}
+                                            <img src="{{ url_for('static', filename='uploads/profiles/' + user.profile_picture) }}" alt="Current Profile Picture">
+                                        {% else %}
+                                            <div class="no-picture">
+                                                <i class="fas fa-user"></i>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="picture-upload">
+                                        <input type="file" name="profile_pic" id="profilePicInput" accept="image/*">
+                                        <label for="profilePicInput" class="upload-btn">
+                                            <i class="fas fa-camera"></i>
+                                            <span id="uploadBtnText">Change Picture</span>
+                                        </label>
+                                        <div class="upload-info">
+                                            <small>PNG, JPG, JPEG, GIF (Max 16MB)</small>
+                                            <div id="uploadStatus" class="upload-status"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-section">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="firstName">First Name</label>
+                                        <input type="text" id="firstName" name="first_name" value="{{ user.first_name }}" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="lastName">Last Name</label>
+                                        <input type="text" id="lastName" name="last_name" value="{{ user.last_name }}" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="email">Email Address</label>
+                                    <input type="email" id="email" name="email" value="{{ user.email }}" required>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i>
+                                    Save Changes
+                                </button>
+                                <button type="button" class="btn btn-secondary" onclick="resetForm()">
+                                    <i class="fas fa-undo"></i>
+                                    Reset
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Account Information Card -->
+                    <div class="profile-card">
+                        <div class="card-header">
+                            <h3>
+                                <i class="fas fa-info-circle"></i>
+                                Account Information
+                            </h3>
+                        </div>
+                        
+                        <div class="account-info">
+                            <div class="info-item">
+                                <label>Account Created</label>
+                                <span>{{ user.created_at if user.created_at else 'N/A' }}</span>
+                            </div>
+                            
+                            <div class="info-item">
+                                <label>Last Login</label>
+                                <span>{{ user.last_login if user.last_login else 'Never' }}</span>
+                            </div>
+                            
+                            <div class="info-item">
+                                <label>Pinecone Index</label>
+                                <span class="pinecone-index">
+                                    <code>{{ user.pinecone_index }}</code>
+                                    <i class="fas fa-lock" title="Read-only"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Security Card -->
+                    <div class="profile-card">
+                        <div class="card-header">
+                            <h3>
+                                <i class="fas fa-shield-alt"></i>
+                                Security
+                            </h3>
+                        </div>
+                        
+                        <div class="security-info">
+                            <div class="security-item">
+                                <div class="security-content">
+                                    <h4>Password</h4>
+                                    <p>Keep your account secure with a strong password</p>
+                                </div>
+                                <button class="btn btn-outline" onclick="showPasswordModal()">
+                                    <i class="fas fa-key"></i>
+                                    Change Password
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="security-note">
+                            <i class="fas fa-info-circle"></i>
+                            <span>Use a strong password with at least 8 characters, including uppercase, lowercase, and numbers</span>
+                        </div>
+                    </div>
+
+                    <!-- Password Change Modal -->
+                    <div id="passwordModal" class="modal">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h3>Change Password</h3>
+                                <button class="close-modal" onclick="closePasswordModal()">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            
+                            <form id="passwordForm" class="password-form">
+                                <div class="form-group">
+                                    <label for="currentPassword">Current Password</label>
+                                    <div class="password-input">
+                                        <input type="password" id="currentPassword" name="current_password" required>
+                                        <button type="button" class="toggle-password" onclick="togglePassword('currentPassword')">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="newPassword">New Password</label>
+                                    <div class="password-input">
+                                        <input type="password" id="newPassword" name="new_password" required>
+                                        <button type="button" class="toggle-password" onclick="togglePassword('newPassword')">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                    <div class="password-strength" id="passwordStrength"></div>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="confirmPassword">Confirm New Password</label>
+                                    <div class="password-input">
+                                        <input type="password" id="confirmPassword" name="confirm_password" required>
+                                        <button type="button" class="toggle-password" onclick="togglePassword('confirmPassword')">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="password-requirements">
+                                    <h4>Password Requirements:</h4>
+                                    <ul>
+                                        <li id="req-length">At least 8 characters</li>
+                                        <li id="req-uppercase">One uppercase letter</li>
+                                        <li id="req-lowercase">One lowercase letter</li>
+                                        <li id="req-number">One number</li>
+                                    </ul>
+                                </div>
+                                
+                                <div class="modal-actions">
+                                    <button type="button" class="btn btn-secondary" onclick="closePasswordModal()">
+                                        Cancel
+                                    </button>
+                                    <button type="submit" class="btn btn-primary" id="changePasswordBtn">
+                                        <i class="fas fa-key"></i>
+                                        Change Password
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Profile picture preview - Show immediately when file is selected
+        document.addEventListener('DOMContentLoaded', function() {
+            const profileInput = document.getElementById('profilePicInput');
+            const currentPic = document.getElementById('currentProfilePic');
+            
+            console.log('DOM loaded, setting up profile picture preview');
+            console.log('Profile input element:', profileInput);
+            console.log('Current pic element:', currentPic);
+            
+            if (profileInput && currentPic) {
+                profileInput.addEventListener('change', function(e) {
+                    console.log('File input changed');
+                    const file = e.target.files[0];
+                    
+                    if (file) {
+                        console.log('File selected:', file.name, file.type, file.size);
+                        
+                        // Validate file type
+                        const allowedTypes = ['image/png', 'image/jpg', 'image/jpeg', 'image/gif'];
+                        if (!allowedTypes.includes(file.type)) {
+                            alert('Please select a valid image file (PNG, JPG, JPEG, GIF)');
+                            this.value = '';
+                            return;
+                        }
+                        
+                        // Validate file size (16MB)
+                        if (file.size > 16 * 1024 * 1024) {
+                            alert('File size must be less than 16MB');
+                            this.value = '';
+                            return;
+                        }
+                        
+                        // Create FileReader to read the image
+                        const reader = new FileReader();
+                        
+                        reader.onload = function(event) {
+                            console.log('FileReader loaded, showing preview');
+                            console.log('Image data URL length:', event.target.result.length);
+                            
+                            // Replace the current profile picture with the new image preview
+                            currentPic.innerHTML = `
+                                <img src="${event.target.result}" 
+                                     alt="Profile Picture Preview" 
+                                     style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">
+                            `;
+                            
+                            console.log('Preview image HTML set:', currentPic.innerHTML.substring(0, 100) + '...');
+                        };
+                        
+                        reader.onerror = function(error) {
+                            console.error('Error reading file:', error);
+                            alert('Error reading the selected file');
+                        };
+                        
+                        // Start reading the file as data URL
+                        console.log('Starting to read file...');
+                        reader.readAsDataURL(file);
+                        
+                    } else {
+                        console.log('No file selected');
+                    }
+                });
+            } else {
+                console.error('Could not find required elements');
+                console.error('Profile input:', profileInput);
+                console.error('Current pic:', currentPic);
+            }
+        });
+
+        // Reset form function
+        function resetForm() {
+            document.getElementById('profileForm').reset();
+            // Reset profile picture preview to original
+            location.reload();
+        }
+
+        // Password Modal Functions
+        function showPasswordModal() {
+            document.getElementById('passwordModal').style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closePasswordModal() {
+            document.getElementById('passwordModal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+            document.getElementById('passwordForm').reset();
+            clearPasswordValidation();
+        }
+
+        // Toggle password visibility
+        function togglePassword(inputId) {
+            const input = document.getElementById(inputId);
+            const button = input.nextElementSibling;
+            const icon = button.querySelector('i');
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fas fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fas fa-eye';
+            }
+        }
+
+        // Password strength checker
+        function checkPasswordStrength(password) {
+            const requirements = {
+                length: password.length >= 8,
+                uppercase: /[A-Z]/.test(password),
+                lowercase: /[a-z]/.test(password),
+                number: /\d/.test(password)
+            };
+            
+            // Update requirement indicators
+            document.getElementById('req-length').className = requirements.length ? 'valid' : '';
+            document.getElementById('req-uppercase').className = requirements.uppercase ? 'valid' : '';
+            document.getElementById('req-lowercase').className = requirements.lowercase ? 'valid' : '';
+            document.getElementById('req-number').className = requirements.number ? 'valid' : '';
+            
+            // Calculate strength
+            const validCount = Object.values(requirements).filter(Boolean).length;
+            const strengthElement = document.getElementById('passwordStrength');
+            
+            if (password.length === 0) {
+                strengthElement.innerHTML = '';
+                return false;
+            }
+            
+            let strength = '';
+            let className = '';
+            
+            if (validCount < 2) {
+                strength = 'Weak';
+                className = 'weak';
+            } else if (validCount < 4) {
+                strength = 'Medium';
+                className = 'medium';
+            } else {
+                strength = 'Strong';
+                className = 'strong';
+            }
+            
+            strengthElement.innerHTML = `<span class="strength-${className}">Password Strength: ${strength}</span>`;
+            return validCount === 4;
+        }
+
+        function clearPasswordValidation() {
+            document.getElementById('passwordStrength').innerHTML = '';
+            const requirements = ['req-length', 'req-uppercase', 'req-lowercase', 'req-number'];
+            requirements.forEach(req => {
+                document.getElementById(req).className = '';
+            });
+        }
+
+        // Password form event listeners
+        document.getElementById('newPassword').addEventListener('input', function() {
+            checkPasswordStrength(this.value);
+        });
+
+        document.getElementById('confirmPassword').addEventListener('input', function() {
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = this.value;
+            
+            if (confirmPassword && newPassword !== confirmPassword) {
+                this.setCustomValidity('Passwords do not match');
+            } else {
+                this.setCustomValidity('');
+            }
+        });
+
+        // Password form submission
+        document.getElementById('passwordForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            
+            // Validate passwords match
+            if (newPassword !== confirmPassword) {
+                alert('New passwords do not match');
+                return;
+            }
+            
+            // Validate password strength
+            if (!checkPasswordStrength(newPassword)) {
+                alert('Please ensure your new password meets all requirements');
+                return;
+            }
+            
+            // Submit password change
+            const submitBtn = document.getElementById('changePasswordBtn');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Changing...';
+            submitBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/change-password', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        current_password: currentPassword,
+                        new_password: newPassword
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert('Password changed successfully!');
+                    closePasswordModal();
+                } else {
+                    alert(result.message || 'Failed to change password');
+                }
+            } catch (error) {
+                alert('Error changing password. Please try again.');
+            } finally {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Close modal when clicking outside
+        document.getElementById('passwordModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closePasswordModal();
+            }
+        });
+
+        // Auto-hide flash messages
+        setTimeout(() => {
+            const flashMessages = document.querySelectorAll('.flash-message');
+            flashMessages.forEach(msg => {
+                if (!msg.classList.contains('flash-error')) {
+                    msg.style.opacity = '0';
+                    setTimeout(() => msg.remove(), 300);
+                }
+            });
+        }, 5000);
+
+        // Form validation
+        document.getElementById('profileForm').addEventListener('submit', function(e) {
+            const firstName = document.getElementById('firstName').value.trim();
+            const lastName = document.getElementById('lastName').value.trim();
+            const email = document.getElementById('email').value.trim();
+
+            if (!firstName || !lastName || !email) {
+                e.preventDefault();
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            // Email validation
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                e.preventDefault();
+                alert('Please enter a valid email address');
+                return;
+            }
+        });
+    </script>
+</body>
+</html>

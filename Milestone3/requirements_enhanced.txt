@@ -1,0 +1,41 @@
+# Enhanced AI Smart File Assistant Requirements
+# Includes LangChain conversational RAG capabilities
+
+# Core Flask dependencies (existing)
+Flask>=2.3.0
+Werkzeug>=2.3.0
+Jinja2>=3.1.0
+
+# Database
+sqlite3  # Built-in with Python
+
+# File processing
+Pillow>=10.0.0
+PyPDF2>=3.0.0
+python-docx>=0.8.11
+beautifulsoup4>=4.12.0
+
+# AI and ML
+sentence-transformers>=2.2.2
+transformers>=4.35.0
+torch>=2.1.0
+numpy>=1.24.0
+
+# Vector database
+pinecone-client>=2.2.4
+
+# Environment management
+python-dotenv>=1.0.0
+
+# Enhanced RAG with LangChain (optional but recommended)
+langchain>=0.0.350
+langchain-openai>=0.0.2
+langchain-community>=0.0.10
+openai>=1.3.0
+
+# Additional utilities
+uuid  # Built-in with Python
+datetime  # Built-in with Python
+hashlib  # Built-in with Python
+re  # Built-in with Python
+os  # Built-in with Python

@@ -1,0 +1,22 @@
+[
+  {
+    "source": "India Code_ Section Details.html",
+    "chunks": 1,
+    "embeddings_file": "India Code_ Section Details_embeddings.json"
+  },
+  {
+    "source": "legal document.txt",
+    "chunks": 27,
+    "embeddings_file": "legal document_embeddings.json"
+  },
+  {
+    "source": "THE INDIAN PENAL CODE.docx",
+    "chunks": 264,
+    "embeddings_file": "THE INDIAN PENAL CODE_embeddings.json"
+  },
+  {
+    "source": "the_constitution_of_india.pdf",
+    "chunks": 467,
+    "embeddings_file": "the_constitution_of_india_embeddings.json"
+  }
+]

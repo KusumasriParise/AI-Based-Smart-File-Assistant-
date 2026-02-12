@@ -1,0 +1,105 @@
+30. Bansua Khamar 
+Gitaldaha 
+Dinhata Lalmonirhat 1 24.54 
+31. Poaturkuthi Dinhata Lalmonirhat 37 589.94 
+32. Paschim Bakalir 
+Chhara 
+Dinhata Bhurungamari 38 151.98 
+33. Madhya Bakalir 
+Chhara 
+Dinhata Bhurungamari 39 32.72 
+34. Purba Bakalir 
+Chhara 
+Dinhata Bhurungamari 40 12.23 
+35. Madhya 
+Masaldanga 
+Dinhata Bhurungamari 3 136.66 
+36. Madhya Chhit 
+Masaldanga 
+Dinhata Bhurungamari 8 11.87 
+37. Paschim Chhit 
+Masaldanga 
+Dinhata Bhurungamari 7 7.6 
+38. Uttar  
+Masaldanga 
+Dinhata Bhurungamari 2 27.29 
+39. Kachua Dinhata Bhurungamari 5 119.74
+255 
+1 2 3 4     5       6 
+40. Uttar  
+Bansjani 
+Tufanganj Bhurungamari     1 47.17 
+41. Chhat Tilai Tufanganj Bhurungamari    17 81.56 
+B. Enclaves with Fragmented Chhits 
+42. (i) Nalgram Sitalkuchi Patgarm 65 1397.34 
+ (ii) Nalgram 
+(Fragment) 
+Sitalkuchi Patgarm 65  
+ (iii) Nalgram 
+(Fragment) 
+Sitalkuchi Patgarm 65  
+43. (i) Chhit  
+Nalgram 
+Sitalkuchi Patgarm 66 49.5 
+ (ii) Chhit  
+Nalgram  
+(Fragment) 
+Sitalkuchi Patgarm 66  
+44. (i) Batrigachh Dinhata Kaliganj 81 577.37 
+ (ii) Batrigachh 
+(Fragment) 
+Dinhata Kaliganj 81  
+ (iii) Batrigachh 
+(Fragment) 
+Dinhata Phulbari 9  
+45. (i) Karala Dinhata Phulbari 9 269.91 
+ (ii) Karala 
+(fragment) 
+Dinhata Phulbari 9  
+ (iii) Karala 
+(fragment) 
+Dinhata Phulbari 8  
+46. (i) Sipprasad 
+Mustati 
+Dinhata Phulbari 8 373.2 
+ (ii) Sipprasad 
+Mustati  
+(Fragment) 
+Dinhata Phulbari 6  
+47. (i) Dakshin 
+Masaldanga 
+Dinhata Bhurungamari 6 571.38 
+ (ii) Dakshin 
+Masaldanga 
+(Fragment) 
+Dinhata Bhurungamari 6  
+ (iii) Dakshin 
+Masaldanga 
+(Fragment) 
+Dinhata Bhurungamari 6  
+ (iv) Dakshin 
+Masaldanga 
+(Fragment) 
+ 
+Dinhata Bhurungamari 6
+256 
+1  2 3 4 5 6 
+ (v) Dakshin 
+Masaldanga 
+(Fragment) 
+Dinhata Bhurungamari 6  
+ (vi) Dakshin 
+Masaldanga 
+(Fragment) 
+Dinhata Bhurungamari 6  
+48. (i) Paschim 
+Masaldanga 
+Dinhata Bhurungamari 4 29.49 
+ (ii) Paschim 
+Masaldanga 
+(Fragment) 
+Dinhata Bhurungamari 4  
+49. (i) Purba Chhit 
+Masaldanga 
+Dinhata Bhurungamari 10 35.01 
+ (ii) Purba Chhit
